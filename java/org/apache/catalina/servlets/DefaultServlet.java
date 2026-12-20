@@ -1171,7 +1171,9 @@ public class DefaultServlet extends HttpServlet {
             location.append('?');
             location.append(request.getQueryString());
         }
-        response.sendRedirect(response.encodeRedirectURL(location.toString()));
+        // Avoid protocol relative redirects
+        response.sendRedirect(response.encodeRedirectURL(
+                org.apache.tomcat.util.http.RequestUtil.collapseLeadingSlashes(location.toString())));
     }
 
     /**
