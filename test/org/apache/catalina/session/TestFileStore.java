@@ -88,6 +88,18 @@ public class TestFileStore extends LoggingBaseTest {
 
 
     @Test
+    public void testLoadSiblingDirectoryWithSamePrefix() throws Exception {
+        // "store-evil" shares the "store" prefix, so a String based prefix
+        // check of the canonical paths would accept it
+        File sibling = new File(baseDir, "store-evil");
+        createStore(sibling).save(createSession("evil"));
+        Assert.assertTrue(new File(sibling, "evil.session").isFile());
+
+        Assert.assertNull(store.load("../store-evil/evil"));
+    }
+
+
+    @Test
     public void testSavePathTraversal() throws Exception {
         // Make sure the storage directory exists before attempting traversal
         Assert.assertEquals(0, store.getSize());
