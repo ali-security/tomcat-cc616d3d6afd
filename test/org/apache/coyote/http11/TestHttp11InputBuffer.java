@@ -28,6 +28,7 @@ import javax.servlet.http.HttpServletResponse;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -652,6 +653,79 @@ public class TestHttp11InputBuffer extends TomcatBaseTest {
 
         client.doRequest();
         assertTrue(client.getResponseLine(), client.isResponse200());
+    }
+
+
+    @Test
+    public void testInvalidHttp09Method() {
+
+        String[] request = new String[1];
+        request[0] = "POST /test" + SimpleHttpClient.CRLF + SimpleHttpClient.CRLF;
+
+        InvalidClient client = new InvalidClient(request);
+
+        client.doRequest();
+        assertNull(client.getResponseLine());
+    }
+
+
+    @Test
+    public void testInvalidHttp09MethodHead() {
+
+        String[] request = new String[1];
+        request[0] = "HEAD /test" + SimpleHttpClient.CRLF + SimpleHttpClient.CRLF;
+
+        InvalidClient client = new InvalidClient(request);
+
+        client.doRequest();
+        assertNull(client.getResponseLine());
+    }
+
+
+    @Test
+    public void testInvalidHttp09MethodNotServiced() throws Exception {
+        Tomcat tomcat = getTomcatInstance();
+
+        Context root = tomcat.addContext("", TEMP_DIR);
+        AnyMethodServlet servlet = new AnyMethodServlet();
+        Tomcat.addServlet(root, "any", servlet);
+        root.addServletMappingDecoded("/any", "any");
+
+        tomcat.start();
+
+        SimpleHttpClient client = new SimpleHttpClient() {
+            @Override
+            public boolean isResponseBodyOK() {
+                return getResponseBody() != null;
+            }
+        };
+        client.setPort(getPort());
+        client.setRequest(new String[] { "POST /any" + SimpleHttpClient.CRLF + SimpleHttpClient.CRLF });
+
+        client.connect();
+        client.processRequest();
+        client.disconnect();
+
+        // The application must not see a non-GET HTTP/0.9 request
+        assertNull(client.getResponseLine());
+        assertFalse(servlet.invoked);
+    }
+
+
+    private static class AnyMethodServlet extends HttpServlet {
+
+        private static final long serialVersionUID = 1L;
+
+        private volatile boolean invoked = false;
+
+        @Override
+        protected void service(HttpServletRequest req, HttpServletResponse resp)
+                throws ServletException, IOException {
+            invoked = true;
+            resp.setContentType("text/plain");
+            PrintWriter out = resp.getWriter();
+            out.print("OK");
+        }
     }
 
 
