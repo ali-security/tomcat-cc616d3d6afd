@@ -48,6 +48,11 @@ public class Http2Protocol implements UpgradeProtocol {
     static final int DEFAULT_MAX_CONCURRENT_STREAM_EXECUTION = 200;
     // This default is defined by the HTTP/2 specification
     static final int DEFAULT_INITIAL_WINDOW_SIZE = (1 << 16) - 1;
+    // Default factor used when adjusting the overhead count for reset frames
+    // received from the client. The overhead count is reduced by 1 for each
+    // valid new stream.
+    static final int DEFAULT_OVERHEAD_RESET_FACTOR = 5;
+    static final int DEFAULT_OVERHEAD_DATA_THRESHOLD = 1024;
 
     private static final String HTTP_UPGRADE_NAME = "h2c";
     private static final String ALPN_NAME = "h2";
@@ -69,6 +74,8 @@ public class Http2Protocol implements UpgradeProtocol {
     private int maxHeaderSize = Constants.DEFAULT_MAX_HEADER_SIZE;
     private int maxTrailerCount = Constants.DEFAULT_MAX_TRAILER_COUNT;
     private int maxTrailerSize = Constants.DEFAULT_MAX_TRAILER_SIZE;
+    private int overheadResetFactor = DEFAULT_OVERHEAD_RESET_FACTOR;
+    private int overheadDataThreshold = DEFAULT_OVERHEAD_DATA_THRESHOLD;
     private boolean initiatePingDisabled = false;
 
     @Override
@@ -114,6 +121,8 @@ public class Http2Protocol implements UpgradeProtocol {
         result.setMaxHeaderSize(getMaxHeaderSize());
         result.setMaxTrailerCount(getMaxTrailerCount());
         result.setMaxTrailerSize(getMaxTrailerSize());
+        result.setOverheadResetFactor(getOverheadResetFactor());
+        result.setOverheadDataThreshold(getOverheadDataThreshold());
         result.setInitiatePingDisabled(initiatePingDisabled);
         return result;
     }
@@ -267,6 +276,30 @@ public class Http2Protocol implements UpgradeProtocol {
 
     public int getMaxTrailerSize() {
         return maxTrailerSize;
+    }
+
+
+    public int getOverheadResetFactor() {
+        return overheadResetFactor;
+    }
+
+
+    public void setOverheadResetFactor(int overheadResetFactor) {
+        if (overheadResetFactor < 0) {
+            this.overheadResetFactor = 0;
+        } else {
+            this.overheadResetFactor = overheadResetFactor;
+        }
+    }
+
+
+    public int getOverheadDataThreshold() {
+        return overheadDataThreshold;
+    }
+
+
+    public void setOverheadDataThreshold(int overheadDataThreshold) {
+        this.overheadDataThreshold = overheadDataThreshold;
     }
 
 
